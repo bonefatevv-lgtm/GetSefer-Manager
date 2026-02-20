@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GS MANAGER</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="advanced.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter (and Rubik for Hebrew) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+        }
+    </style>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="apple-touch-icon" href="icon.png">
+</head>
+
+<body>
+    <!-- Loading Screen -->
+    <div id="app-loader">
+        <div class="loader-content">
+            <div class="loader-logo">
+                <img src="logo-full.png" alt="GetSefer Logo" class="logo-img">
+            </div>
+            <!-- <div class="loader-text">GS MANAGER</div> -->
+        </div>
+    </div>
+
+    <div id="app" style="visibility: hidden;">
+        <!-- Header -->
+        <header class="app-header">
+            <h1 id="page-title">מלאי</h1>
+            <div style="display: flex; gap: 0.5rem;">
+                <button id="settings-btn" class="icon-btn" aria-label="הגדרות"
+                    style="background-color: transparent; color: var(--text-primary);">
+                    <i data-lucide="settings"></i>
+                </button>
+                <button id="add-btn" class="icon-btn" aria-label="הוסף ספר"
+                    style="background-color: var(--primary); color: white; border-radius: 50%;">
+                    <i data-lucide="plus"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <!-- Inventory View -->
+            <section id="view-inventory" class="view active">
+                <div class="stats-card">
+                    <div class="stat-item">
+                        <span class="stat-label">סה"כ ספרים</span>
+                        <span class="stat-value" id="total-books">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">שווי כולל</span>
+                        <span class="stat-value" id="total-value">₪0.00</span>
+                    </div>
+                </div>
+                <div class="search-bar">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" placeholder="חיפוש ספרים..." id="search-input">
+                </div>
+                <div id="inventory-list" class="list-container">
+                    <!-- Books will be injected here -->
+                </div>
+            </section>
+
+            <!-- Office Supplies View -->
+            <div id="view-supplies" class="view">
+                <div class="inventory-controls">
+                    <div class="search-bar">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="supply-search" placeholder="חיפוש ציוד...">
+                    </div>
+                </div>
+
+                <div id="supplies-list" class="inventory-grid">
+                    <!-- Supplies Cards will be rendered here -->
+                    <div class="empty-state">
+                        <p>אין ציוד משרדי להצגה</p>
+                    </div>
+                </div>
+
+                <button id="add-supply-btn" class="fab">
+                    <i data-lucide="plus"></i>
+                </button>
+            </div>
+
+            <!-- Orders View -->
+            <section id="view-orders" class="view">
+                <div class="stats-card">
+                    <div class="stat-item">
+                        <span class="stat-label">הזמנות ממתינות</span>
+                        <span class="stat-value" id="pending-orders">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">הכנסות</span>
+                        <span class="stat-value" id="total-revenue">₪0.00</span>
+                    </div>
+                </div>
+                <div id="orders-list" class="list-container">
+                    <!-- Orders will be injected here -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-target="view-inventory">
+                <i data-lucide="book"></i>
+                <span>ספרי לימוד</span>
+            </button>
+            <button class="nav-item" data-target="view-supplies">
+                <i data-lucide="pen-tool"></i>
+                <span>ציוד משרדי</span>
+            </button>
+            <button class="nav-item" data-target="view-orders">
+                <i data-lucide="shopping-bag"></i>
+                <span>הזמנות</span>
+            </button>
+        </nav>
+
+        <!-- Modal -->
+        <div id="modal-overlay" class="modal-overlay hidden">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2 id="modal-title">הוסף ספר</h2>
+                    <button id="close-modal" class="icon-btn"><i data-lucide="x"></i></button>
+                </div>
+                <div class="modal-body">
+                    <form id="book-form">
+                        <!-- Image Upload Section -->
+                        <div class="image-upload-container">
+                            <div class="image-preview" id="image-preview-container">
+                                <img id="book-image-preview" src="" alt="Book Preview" class="hidden">
+                                <div id="image-placeholder" class="placeholder">
+                                    <i data-lucide="camera"></i>
+                                    <span>לחץ להוספת תמונה</span>
+                                </div>
+                            </div>
+                            <input type="file" id="book-image-input" accept="image/*" capture="environment"
+                                class="hidden">
+                            <button type="button" id="remove-image-btn" class="text-btn hidden">הסר תמונה</button>
+                        </div>
+
+                        <!-- Category First -->
+                        <div class="form-group">
+                            <label for="book-category">קטגוריה</label>
+                            <input type="text" id="book-category" list="category-list"
+                                placeholder="בחר או הקלד קטגוריה..." required autocomplete="off">
+                            <datalist id="category-list">
+                                <option value="מתמטיקה"></option>
+                                <option value="אנגלית"></option>
+                                <option value="לשון"></option>
+                                <option value="אזרחות"></option>
+                                <option value="היסטוריה"></option>
+                                <option value="גיאוגרפיה"></option>
+                                <option value="ערבית"></option>
+                                <option value="פיזיקה"></option>
+                                <option value="כימיה"></option>
+                                <option value="ביולוגיה"></option>
+                                <option value="סייבר/מחשבים"></option>
+                                <option value="ספרות"></option>
+                                <option value="תנ&quot;ך"></option>
+                                <option value="סוציולוגיה"></option>
+                                <option value="פסיכולוגיה"></option>
+                                <option value="חינוך גופני"></option>
+                                <option value="תעבורה"></option>
+                            </datalist>
+                        </div>
+
+                        <div class="form-group" style="position: relative;">
+                            <label for="book-title">שם הספר</label>
+                            <input type="text" id="book-title" required autocomplete="off">
+                            <div id="title-suggestions" class="suggestions-list hidden"></div>
+                        </div>
+
+                        <div class="row mobile-row">
+                            <div class="form-group half">
+                                <label for="book-barcode">
+                                    ברקוד
+                                    <button type="button" id="scan-barcode-btn" class="icon-text-btn"
+                                        title="סרוק ברקוד">
+                                        <i data-lucide="scan-barcode"></i>
+                                    </button>
+                                </label>
+                                <input type="text" id="book-barcode" placeholder="סרוק או הקלד" inputmode="numeric">
+                            </div>
+                            <div class="form-group half">
+                                <label for="book-danacode">דאנאקוד</label>
+                                <input type="text" id="book-danacode" placeholder="XXXX-XXX" inputmode="numeric">
+                            </div>
+                        </div>
+
+                        <!-- Scanner Modal (Overlay) -->
+                        <div id="scanner-modal" class="hidden">
+                            <div class="scanner-content">
+                                <div id="reader"></div>
+                                <button type="button" id="close-scanner" class="secondary-btn"
+                                    style="margin-top:1rem; width:100%;">סגור מצלמה</button>
+                            </div>
+                        </div>
+
+
+
+                        <div class="form-group">
+                            <label for="book-grade">כיתה</label>
+                            <select id="book-grade">
+                                <option value="">בחר כיתה...</option>
+                                <option value="א'">כיתה א'</option>
+                                <option value="ב'">כיתה ב'</option>
+                                <option value="ג'">כיתה ג'</option>
+                                <option value="ד'">כיתה ד'</option>
+                                <option value="ה'">כיתה ה'</option>
+                                <option value="ו'">כיתה ו'</option>
+                                <option value="ז'">כיתה ז'</option>
+                                <option value="ח'">כיתה ח'</option>
+                                <option value="ט'">כיתה ט'</option>
+                                <option value="י'">כיתה י'</option>
+                                <option value="י&quot;א">כיתה י"א</option>
+                                <option value="י&quot;ב">כיתה י"ב</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="book-section">חלק</label>
+                            <select id="book-section">
+                                <option value="">ללא חלק</option>
+                                <option value="א'">חלק א'</option>
+                                <option value="ב'">חלק ב'</option>
+                                <option value="ג'">חלק ג'</option>
+                            </select>
+                        </div>
+
+                        <!-- Datalists for Location -->
+                        <datalist id="list-letters">
+                            <option value="A"></option>
+                            <option value="B"></option>
+                            <option value="C"></option>
+                            <option value="D"></option>
+                            <option value="E"></option>
+                            <option value="F"></option>
+                            <option value="G"></option>
+                            <option value="H"></option>
+                            <option value="I"></option>
+                            <option value="J"></option>
+                            <option value="K"></option>
+                            <option value="L"></option>
+                            <option value="M"></option>
+                            <option value="N"></option>
+                            <option value="O"></option>
+                            <option value="P"></option>
+                            <option value="Q"></option>
+                            <option value="R"></option>
+                            <option value="S"></option>
+                            <option value="T"></option>
+                            <option value="U"></option>
+                            <option value="V"></option>
+                            <option value="W"></option>
+                            <option value="X"></option>
+                            <option value="Y"></option>
+                            <option value="Z"></option>
+                        </datalist>
+                        <datalist id="list-numbers">
+                            <!-- Will be populated via JS or static 1-99 if preferred, let's do static common ones or just rely on typing for now, actually 1-99 is a lot for static HTML, maybe just 1-20 and let them type the rest? User said "numbers 1-99 separately... scroll... but also type". Providing a few examples helps, but typing is key. Let's add a script to populate this? No, keep it simple. -->
+                            <option value="1"></option>
+                            <option value="2"></option>
+                            <option value="3"></option>
+                            <option value="4"></option>
+                            <option value="5"></option>
+                        </datalist>
+
+                        <!-- Dual Stock/Price Section -->
+                        <div class="stock-section">
+                            <h3>חדש</h3>
+                            <div class="row">
+                                <div class="form-group half">
+                                    <label for="price-new">מחיר (₪)</label>
+                                    <input type="number" id="price-new" step="0.01" placeholder="0.00">
+                                </div>
+                                <div class="form-group half">
+                                    <label for="stock-new">כמות</label>
+                                    <input type="number" id="stock-new" placeholder="כמות">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>מיקום במדף</label>
+                                <div class="split-input-group">
+                                    <input type="text" id="loc-new-letter" list="list-letters" placeholder="אות (A-Z)"
+                                        class="half-input">
+                                    <input type="number" id="loc-new-number" min="1" max="99" placeholder="מס (1-99)"
+                                        class="half-input">
+                                </div>
+                            </div>
+                            <div class="checkbox-wrapper">
+                                <input type="checkbox" id="uos-new">
+                                <label for="uos-new">חסר במלאי (0)</label>
+                            </div>
+                        </div>
+
+                        <div class="stock-section">
+                            <h3>משומש</h3>
+                            <div class="row">
+                                <div class="form-group half">
+                                    <label for="price-used">מחיר (₪)</label>
+                                    <input type="number" id="price-used" step="0.01" placeholder="0.00">
+                                </div>
+                                <div class="form-group half">
+                                    <label for="stock-used">כמות</label>
+                                    <input type="number" id="stock-used" placeholder="כמות">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>מיקום במדף</label>
+                                <div class="split-input-group">
+                                    <input type="text" id="loc-used-letter" list="list-letters" placeholder="אות (A-Z)"
+                                        class="half-input">
+                                    <input type="number" id="loc-used-number" min="1" max="99" placeholder="מס (1-99)"
+                                        class="half-input">
+                                </div>
+                            </div>
+                            <div class="checkbox-wrapper">
+                                <input type="checkbox" id="uos-used">
+                                <label for="uos-used">חסר במלאי (0)</label>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" id="save-add-another-btn" class="secondary-btn">שמור והוסף
+                                עותק</button>
+                            <button type="submit" class="primary-btn">שמור ספר</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings/Data Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal auth-modal">
+            <div class="modal-header center-header">
+                <h2>ניהול נתונים</h2>
+                <button type="button" class="icon-btn close-modal-btn" style="position: absolute; left: 1rem;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="form-group" style="text-align: center;">
+                <p style="margin-bottom: 1.5rem; color: var(--text-secondary); font-size: 0.95rem;">
+                    כדי להעביר נתונים בין מכשירים:
+                    <br>1. <b>הורד</b> קובץ גיבוי במכשיר המקור.
+                    <br>2. העבר את הקובץ למכשיר היעד.
+                    <br>3. <b>טען</b> את הקובץ במכשיר היעד.
+                </p>
+
+                <button id="export-btn" class="primary-btn"
+                    style="margin-bottom: 1rem; background-color: var(--secondary);">
+                    <i data-lucide="download" style="vertical-align: middle; margin-left: 0.5rem;"></i>
+                    הורד גיבוי (Export)
+                </button>
+
+                <div style="position: relative; margin-top: 1rem;">
+                    <input type="file" id="import-file" accept=".json" style="display: none;">
+                    <button id="import-btn-trigger" class="secondary-btn">
+                        <i data-lucide="upload" style="vertical-align: middle; margin-left: 0.5rem;"></i>
+                        טען גיבוי (Import)
+                    </button>
+                </div>
+
+                <p id="import-status" style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-secondary);"></p>
+
+                <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border);">
+
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                    גרסה: 1.2.0 (Simple)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+    <script src="script.js"></script>
+</body>
+
+</html>
